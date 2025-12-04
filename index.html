@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>HIM Live Arm Viewer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f5f5f5;
+      margin: 0; padding: 0;
+    }
+    #arm {
+      width: 200px;
+      margin-top: 40px;
+      transform-origin: bottom center;
+      transition: transform 0.08s linear;
+    }
+    .panel {
+      margin-top: 20px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Hand-in-Motion: Live Arm View</h2>
+
+  <!-- Replace with vector art of your HIM arm -->
+  <img id="arm" src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Arm_icon.svg/512px-Arm_icon.svg.png">
+
+  <div class="panel">
+    Flexion: <span id="flex">0</span>%<br>
+    Mode: <span id="mode">0</span><br>
+    Stability: <span id="stab">Unknown</span><br>
+    Shake: <span id="shake">0</span><br>
+  </div>
+
+  <script>
+    const TOKEN = "YOUR_BLYNK_AUTH_TOKEN";  // <--- IMPORTANT
+    const API = "https://blynk.cloud/external/api/get?token=" + TOKEN;
+
+    async function updateView() {
+      try {
+        // Fetch multiple values at once:
+        const res = await fetch(
+          "https://blynk.cloud/external/api/batch/get?token=" + TOKEN + "&V30&V31&V32&V34&V50&V35&V36"
+        );
+        const text = await res.text();
+
+        let yaw=0, pitch=0, roll=0, flex=0, mode=0, stab="?", shake="0";
+
+        text.split(",").forEach(pair => {
+          let [key, value] = pair.split("=");
+          if (key === "V30") yaw = parseFloat(value);
+          if (key === "V31") pitch = parseFloat(value);
+          if (key === "V32") roll = parseFloat(value);
+          if (key === "V34") flex = parseFloat(value);
+          if (key === "V50") mode = value;
+          if (key === "V35") stab = value;
+          if (key === "V36") shake = value;
+        });
+
+        // Rotate the arm image according to pitch (flexion)
+        document.getElementById("arm").style.transform =
+          `rotate(${pitch}deg)`;
+
+        // Update text displays
+        document.getElementById("flex").textContent = flex.toFixed(0);
+        document.getElementById("mode").textContent = mode;
+        document.getElementById("stab").textContent = stab;
+        document.getElementById("shake").textContent = shake;
+
+      } catch (e) {
+        console.log(e);
+      }
+    }
+
+    setInterval(updateView, 200); // 5 updates per second
+  </script>
+</body>
+</html>
